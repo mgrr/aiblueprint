@@ -38,12 +38,33 @@ interface Credentials {
 
 export async function getCredentials(): Promise<string | null> {
 	try {
-		const result =
-			await $`security find-generic-password -s "Claude Code-credentials" -w`
-				.quiet()
-				.text();
-		const creds: Credentials = JSON.parse(result.trim());
-		return creds.claudeAiOauth.accessToken;
+		const platform = process.platform;
+
+		if (platform === "darwin") {
+			// macOS: Use Keychain
+			const result =
+				await $`security find-generic-password -s "Claude Code-credentials" -w`
+					.quiet()
+					.text();
+			const creds: Credentials = JSON.parse(result.trim());
+			return creds.claudeAiOauth.accessToken;
+		} else if (platform === "win32") {
+			// Windows: Use PowerShell to access Windows Credential Manager
+			const result = await $`powershell -Command "[System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String((Get-StoredCredential -Target 'Claude Code-credentials' -AsCredentialObject).Password))"`.quiet().nothrow().text();
+			if (result.trim()) {
+				const creds: Credentials = JSON.parse(result.trim());
+				return creds.claudeAiOauth.accessToken;
+			}
+			return null;
+		} else {
+			// Linux: Try secret-tool (GNOME Keyring)
+			const result = await $`secret-tool lookup service "Claude Code-credentials"`.quiet().nothrow().text();
+			if (result.trim()) {
+				const creds: Credentials = JSON.parse(result.trim());
+				return creds.claudeAiOauth.accessToken;
+			}
+			return null;
+		}
 	} catch {
 		return null;
 	}

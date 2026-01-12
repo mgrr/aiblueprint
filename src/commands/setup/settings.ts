@@ -1,7 +1,22 @@
 import fs from "fs-extra";
 import path from "path";
+import os from "os";
 import inquirer from "inquirer";
 import chalk from "chalk";
+
+function getAudioCommand(audioPath: string): string {
+  const platform = os.platform();
+  if (platform === "darwin") {
+    // macOS
+    return `afplay -v 0.1 ${audioPath}`;
+  } else if (platform === "win32") {
+    // Windows - use ffplay if available
+    return `ffplay -nodisp -autoexit -volume 10 ${audioPath}`;
+  } else {
+    // Linux - try paplay (PulseAudio) or ffplay
+    return `paplay ${audioPath} 2>/dev/null || ffplay -nodisp -autoexit -volume 10 ${audioPath}`;
+  }
+}
 
 export interface SetupOptions {
   shellShortcuts: boolean;
@@ -93,7 +108,7 @@ export async function updateSettings(options: SetupOptions, claudeDir: string) {
       hooks: [
         {
           type: "command",
-          command: `afplay -v 0.1 ${path.join(claudeDir, "song/finish.mp3")}`,
+          command: getAudioCommand(path.join(claudeDir, "song/finish.mp3")),
         },
       ],
     };
@@ -114,7 +129,7 @@ export async function updateSettings(options: SetupOptions, claudeDir: string) {
       hooks: [
         {
           type: "command",
-          command: `afplay -v 0.1 ${path.join(claudeDir, "song/need-human.mp3")}`,
+          command: getAudioCommand(path.join(claudeDir, "song/need-human.mp3")),
         },
       ],
     };

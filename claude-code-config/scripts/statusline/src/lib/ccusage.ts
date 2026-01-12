@@ -19,11 +19,8 @@ interface CcusageData {
 
 export async function getCcusageData(): Promise<CcusageData> {
 	try {
-		// Use full path to ccusage binary
-		const ccusagePath = "/usr/local/bin/ccusage";
-
-		// Get active block data
-		const result = await $`${ccusagePath} blocks --active --json`
+		// Try ccusage from PATH (works on all platforms if installed)
+		const result = await $`ccusage blocks --active --json`
 			.quiet()
 			.nothrow();
 
